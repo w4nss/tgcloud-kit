@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js 22](https://img.shields.io/badge/Node.js-22%20LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
-[![No Redis](https://img.shields.io/badge/Redis-Not%20Required-brightgreen)](#architecture)
+[![No Redis](https://img.shields.io/badge/Redis-Not%20Required-brightgreen)](#key-features)
 
 **Open-source Cron, delayed timers, persistent queues & safe broadcaster** built for **Telegram Serverless (`tgcloud.ai`)** and standard Telegram Bot API.
 
