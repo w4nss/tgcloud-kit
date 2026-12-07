@@ -1,4 +1,4 @@
-import { KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { KeyRound, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Button, Card } from '../components/ui';
 import { type DashboardConfig, DashboardApiError, dashboardApi } from '../lib/api';
@@ -88,6 +88,19 @@ export function AuthPage({
             </form>
           ) : (
             <div className="space-y-5">
+              {config.allowRegistration ? (
+                <div className="flex items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
+                  <Sparkles className="h-4 w-4 shrink-0 text-sky-400" />
+                  <span>
+                    <strong>Public Beta</strong> — бесплатно
+                    {config.freeMonthlyLimit && config.freeMonthlyLimit > 0
+                      ? ` до ${config.freeMonthlyLimit.toLocaleString('ru-RU')} сообщений/мес`
+                      : ''}
+                    . Без привязки карты.
+                  </span>
+                </div>
+              ) : null}
+
               <div className="grid grid-cols-2 rounded-lg border border-slate-800 bg-slate-950 p-1">
                 <button
                   type="button"
@@ -173,6 +186,35 @@ export function AuthPage({
             </div>
           )}
         </Card>
+
+        <div className="flex items-center justify-center gap-4 text-xs text-slate-500">
+          <a
+            href="https://github.com/w4nss/tgcloud-kit"
+            target="_blank"
+            rel="noreferrer"
+            className="transition hover:text-slate-300"
+          >
+            GitHub (MIT)
+          </a>
+          <span>·</span>
+          <a
+            href="https://t.me/w4nss"
+            target="_blank"
+            rel="noreferrer"
+            className="transition hover:text-slate-300"
+          >
+            Поддержка (@w4nss)
+          </a>
+          <span>·</span>
+          <a
+            href="https://github.com/w4nss/tgcloud-kit/issues"
+            target="_blank"
+            rel="noreferrer"
+            className="transition hover:text-slate-300"
+          >
+            Issues
+          </a>
+        </div>
       </div>
     </div>
   );

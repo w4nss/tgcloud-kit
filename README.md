@@ -1,90 +1,78 @@
 # tgcloud-kit
 
-Open-source **Cron, отложенные таймеры, очереди и безопасный рассыльщик** для ботов на **Telegram Serverless (`tgcloud.ai`)** и стандартном Telegram Bot API.
+> **English** | **[Русский](./README.ru.md)**
 
-- **Без Redis и лишней инфраструктуры:** 1 контейнер приложения (`Node.js 22 + Fastify + pg-boss`) + `PostgreSQL 16` + `Caddy` (авто-HTTPS).
-- **Однофайловый zero-npm клиент:** [`client/tgcloud-kit.js`](./client/tgcloud-kit.js) использует только встроенный `sdk/fetch` из `tgcloud` (никаких `npm`-пакетов, `fs`, `Buffer`, `node:crypto`).
-- **Защита лимитов Telegram из коробки:** `<= 25 msg/s` на бота, `<= 1 msg/s` на личный чат, `<= 18 msg/min` на группу, адаптивная пауза на `HTTP 429 retry_after`, автосбор `403` в `blocked_chats` (+ выгрузка в CSV и `skipBlocked: true`).
-- **Гибридная модель Open Core:**
-  - `AUTH_MODE=single` — Self-Hosted на вашем VPS в 1 команду (вход по `ADMIN_SECRET`, токены ботов не покидают ваш сервер).
-  - `AUTH_MODE=multi` — Managed Cloud с регистрацией по Email/паролю, рубильником `ALLOW_REGISTRATION` и настраиваемой месячной квотой (`FREE_MONTHLY_LIMIT`).
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Node.js 22](https://img.shields.io/badge/Node.js-22%20LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![No Redis](https://img.shields.io/badge/Redis-Not%20Required-brightgreen)](#architecture)
 
----
+**Open-source Cron, delayed timers, persistent queues & safe broadcaster** built for **Telegram Serverless (`tgcloud.ai`)** and standard Telegram Bot API.
 
-## Как это работает (и честное ограничение `tgcloud`)
-
-В `tgcloud.ai` нет встроенного `cron`/таймеров и нет открытых входящих HTTP-эндпоинтов (`tgcloud/endpoints/*` требуют валидную `initData` пользователя Mini App и отбивают внешние вызовы с `401`). Зато разрешены исходящие запросы через `sdk/fetch`.
-
-Поэтому `tgcloud-kit` работает по схеме **Push → Delivery**:
-1. Ваш бот на `tgcloud` отправляет задачу на `tgcloud-kit` через `sdk/fetch` (`client/tgcloud-kit.js`).
-2. `tgcloud-kit` надёжно сохраняет задачу в PostgreSQL (`pg-boss`), переживает перезагрузки VPS и в нужное время сам доставляет сообщение через Telegram Bot API (`sendMessage`, `sendPhoto`, `sendDocument`, `copyMessage`, `editMessageText`, `deleteMessage`).
-3. Вы в любой момент можете забрать список заблокировавших бота пользователей (`GET /v1/blocked-chats`) или выгрузить CSV из дашборда.
-
-> **Честное ограничение:** внешний планировщик не может напрямую менять SQLite внутри `tgcloud` по расписанию, но закрывает ~90% практических задач: напоминания, таймауты в квизах, прогревы, регулярные уведомления и безопасные рассылки.
+Drop one zero-npm file into your bot — schedule reminders, recurring cron jobs, and safe 50k-user broadcasts with automatic Telegram rate-limit protection, `429 retry_after` recovery, and `403` blocked-chat collection.
 
 ---
 
-## Быстрый запуск за 2 минуты (Self-Hosted или HostVDS Cloud)
+### Free Public Beta (Try Without a Server)
 
-Требуется VPS с Docker (`1 vCPU / 1+ GB RAM` достаточно; отлично работает на HostVDS Амстердам рядом с DC Telegram).
+Don't want to spin up a VPS right now? Try the hosted **Public Beta** for free:
 
-```bash
-git clone https://github.com/w4nss/tgcloud-kit.git
-cd tgcloud-kit
-cp .env.example .env
-```
-
-Сгенерируйте криптостойкие ключи и пропишите их в `.env`:
-
-```bash
-# 64 hex-символа для ENCRYPTION_MASTER_KEY (AES-256-GCM)
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-# или без Node.js:
-openssl rand -hex 32
-```
-
-Минимальные переменные в `.env`:
-- `DOMAIN=kit.yourdomain.com` *(укажите A-запись домена на IP вашего VPS; для теста без домена оставьте `:80`)*
-- `APP_ORIGIN=https://kit.yourdomain.com` *(или `http://<IP>` если без домена)*
-- `POSTGRES_PASSWORD=<случайный URL-безопасный пароль, например openssl rand -hex 16>`
-- `ENCRYPTION_MASTER_KEY=<64 hex-символа>`
-- Для **Self-Hosted**: `AUTH_MODE=single` и `ADMIN_SECRET=<минимум 16 символов>`
-- Для **Managed Cloud**: `AUTH_MODE=multi`, `ALLOW_REGISTRATION=true`, `FREE_MONTHLY_LIMIT=5000`
-
-Запуск на чистом VPS (со встроенным Caddy авто-HTTPS на 80/443):
-
-```bash
-docker compose up -d --build
-```
-
-Если на VPS уже работает внешний reverse proxy (Nginx Proxy Manager / Traefik / Xray на портах 80/443), используйте [`docker-compose.proxy.yml`](./docker-compose.proxy.yml) — он не запускает Caddy и подключает контейнер `tgcloud_kit_app:3000` в общую Docker-сеть (`PROXY_NETWORK=proxy-network`):
-
-```bash
-docker compose -f docker-compose.proxy.yml up -d --build
-```
-
-После старта:
-- Веб-дашборд: `https://kit.yourdomain.com/`
-- Интерактивный Swagger UI: `https://kit.yourdomain.com/docs`
-- Healthcheck: `https://kit.yourdomain.com/health`
-
-*(SQL-миграции применяются автоматически при каждом запуске контейнера `app`.)*
+- **Dashboard:** https://kit.31.58.181.124.sslip.io:8443/
+- **Interactive API Docs (Swagger):** https://kit.31.58.181.124.sslip.io:8443/docs
+- **Free Beta Quota:** **25,000 messages / month** per account (no credit card required).
+- Need a higher limit for a real bot during beta or want to share feedback? Message **[@w4nss](https://t.me/w4nss)** on Telegram or open a **[GitHub Issue](https://github.com/w4nss/tgcloud-kit/issues)**.
 
 ---
 
-## Подключение к боту на `tgcloud`
+## Why `tgcloud-kit` Exists
 
-1. Откройте дашборд → **«Подключить бота»** → введите `BOT_TOKEN` (проверяется через `getMe`, шифруется `AES-256-GCM`) → сохраните одноразовый `API_KEY` (`tgck_live_...`).
-2. Скопируйте [`client/tgcloud-kit.js`](./client/tgcloud-kit.js) в `tgcloud/lib/tgcloud-kit.js` вашего бота.
-3. Вызывайте из любого `tgcloud/handlers/*.js` или `tgcloud/endpoints/*.js`:
+[Telegram Serverless (`tgcloud.ai`)](https://core.telegram.org/bots/serverless) wakes your bot only when a user sends an update — it has **no built-in cron, no delayed timers, no background queues, and no public inbound HTTP webhooks** (`tgcloud/endpoints/*` strictly require Mini App `initData`).
+
+`tgcloud-kit` solves this via **Push → Delivery**:
+
+| Need | `tgcloud.ai` alone | `tgcloud.ai` + `tgcloud-kit` |
+|---|---|---|
+| Delayed reminder ("ping user in 2 hours") | Not possible (handler exits) | `kit.schedule({ delaySeconds: 7200, ... })` |
+| Daily/weekly notifications (Cron + timezone) | Not possible | `kit.upsertCron('daily', { cron: '0 9 * * *', timezone: 'Europe/Berlin', ... })` |
+| Broadcast to 10,000+ users without `429` bans | Timeout / rate-limit errors | `kit.broadcast({ chatIds, method: 'copyMessage', skipBlocked: true })` |
+| Track `403 Forbidden` (blocked bot) users | Manual handling | Automatic `blocked_chats` list + `GET /v1/blocked-chats` + CSV export |
+| Survive restarts without losing timers | N/A | Persistent PostgreSQL + `pg-boss` (zero Redis) |
+
+> **Honest note:** An external scheduler cannot directly mutate SQLite inside `tgcloud`, but it covers ~90% of real bot workflows — reminders, quiz timeouts, onboarding drips, scheduled digests, and safe broadcasts.
+
+---
+
+## Key Features
+
+- **Zero Redis, tiny footprint:** 1 Node.js 22 container (`Fastify + Drizzle + pg-boss` + built-in React dashboard) + `PostgreSQL 16` + optional `Caddy` auto-HTTPS. Runs comfortably on a 1 vCPU / 1 GB RAM VPS.
+- **Zero-npm `tgcloud` client:** [`client/tgcloud-kit.js`](./client/tgcloud-kit.js) uses **only** `sdk/fetch` (no npm packages, no `fs`, no `Buffer`, no `node:crypto`).
+- **Telegram rate-limit protection out of the box:**
+  - `<= 25 msg/s` per bot (configurable `1..28`), `<= 1 msg/s` per private chat, `<= 18 msg/min` per group/channel — with independent per-chat queues (no cross-chat head-of-line blocking).
+  - Adaptive bot-wide pause on HTTP `429 retry_after`, exponential backoff on `5xx`, automatic `401 Unauthorized` token invalidation + instant recovery after token rotation.
+- **Supported Bot API methods:** `sendMessage`, `sendPhoto`, `sendDocument`, `copyMessage`, `editMessageText`, `deleteMessage` (broadcasts support the 4 delivery methods).
+- **Security-first design:**
+  - Bot tokens encrypted at rest with **AES-256-GCM** (unique 12-byte IV + auth tag) and never returned in API responses or logs (Pino redaction + regex sanitizer).
+  - API keys stored only as **SHA-256** hashes (`tgck_live_...` shown once).
+  - Strict SSRF guard on media URLs, CSRF origin/header checks, `HttpOnly` session cookies, CSV formula-injection neutralization.
+- **Hybrid Open Core (`MIT`):**
+  - `AUTH_MODE=single` — Self-Hosted with `ADMIN_SECRET` (unlimited, your tokens never leave your VPS).
+  - `AUTH_MODE=multi` — Multi-tenant Cloud with email/password registration, `ALLOW_REGISTRATION` kill-switch, and per-user monthly quotas.
+
+---
+
+## 30-Second Quickstart for `tgcloud.ai`
+
+1. Open your dashboard (Public Beta or self-hosted) → **Connect Bot** → paste your `@BotFather` `BOT_TOKEN` → copy your one-time `API_KEY` (`tgck_live_...`).
+2. Copy [`client/tgcloud-kit.js`](./client/tgcloud-kit.js) into `tgcloud/lib/tgcloud-kit.js` of your bot.
+3. Call from any `tgcloud/handlers/*.js` or `tgcloud/endpoints/*.js`:
 
 ```js
 import { api } from 'sdk';
 import { createKit } from 'lib/tgcloud-kit';
 
 const kit = createKit({
-  baseUrl: 'https://kit.yourdomain.com',
-  apiKey: 'tgck_live_...',
+  baseUrl: 'https://kit.31.58.181.124.sslip.io:8443', // or your self-hosted domain
+  apiKey: 'tgck_live_YOUR_API_KEY',
 });
 
 export default async function (message) {
@@ -92,47 +80,83 @@ export default async function (message) {
     chatId: message.chat.id,
     delaySeconds: 300,
     method: 'sendMessage',
-    payload: { text: 'Напоминание через 5 минут!' },
+    payload: { text: 'Reminder: 5 minutes are up!' },
     idempotencyKey: `remind_${message.chat.id}_${message.message_id}`,
   });
 
   await api.sendMessage({
     chat_id: message.chat.id,
-    text: `Запланировано на ${job.runAt}`,
+    text: `Scheduled for ${job.runAt}`,
   });
 }
 ```
 
-Полный готовый бот с командами `/start`, `/remind`, `/cancel`, `/daily`, `/broadcast` лежит в [`examples/tgcloud-demo/`](./examples/tgcloud-demo/).
+See the full working demo bot (`/start`, `/remind`, `/cancel`, `/daily`, `/broadcast`) in [`examples/tgcloud-demo/`](./examples/tgcloud-demo/).
 
 ---
 
-## Безопасность и бэкап БД
+## Self-Hosted Deploy in 1 Minute (Docker)
 
-- Все `BOT_TOKEN` шифруются **AES-256-GCM** с уникальным 12-байтным IV и никогда не возвращаются в UI и не попадают в логи (Pino `redact` + регулярный санитайзер `bot[REDACTED]`).
-- Клиентские `API_KEY` хранятся в БД только как `SHA-256` хэш.
-- Автоматическая очистка старых записей (`RETENTION_DAYS=30`) не даёт диску VPS переполниться.
+Requirements: any VPS with Docker (`1 vCPU / 1+ GB RAM`).
 
-**Бэкап PostgreSQL одной командой:**
+```bash
+git clone https://github.com/w4nss/tgcloud-kit.git
+cd tgcloud-kit
+cp .env.example .env
+```
+
+Generate secrets and put them in `.env`:
+
+```bash
+openssl rand -hex 32   # -> ENCRYPTION_MASTER_KEY (exact 64 hex chars)
+openssl rand -hex 16   # -> POSTGRES_PASSWORD (URL-safe alphanumeric)
+openssl rand -hex 16   # -> ADMIN_SECRET (min 16 chars, for AUTH_MODE=single)
+```
+
+Set `DOMAIN=kit.yourdomain.com` (point DNS `A` record to your VPS IP) and `APP_ORIGIN=https://kit.yourdomain.com` in `.env`, then start:
+
+```bash
+# Clean VPS (includes Caddy with automatic Let's Encrypt HTTPS on 80/443)
+docker compose up -d --build
+```
+
+Already running Nginx Proxy Manager, Traefik, or Xray on ports 80/443? Use [`docker-compose.proxy.yml`](./docker-compose.proxy.yml) — it skips Caddy, binds zero host ports, and attaches `tgcloud_kit_app:3000` to your external Docker proxy network (`PROXY_NETWORK=proxy-network`):
+
+```bash
+docker compose -f docker-compose.proxy.yml up -d --build
+```
+
+*(Drizzle SQL migrations run automatically on every container start.)*
+
+---
+
+## Backup & Local Development
+
+**One-command PostgreSQL backup:**
 ```bash
 docker compose exec -T postgres pg_dump -U tgcloud tgcloud_kit | gzip > backup_$(date +%F).sql.gz
 ```
 
----
-
-## Локальная разработка и тесты
-
+**Local dev & full verification gate (TypeScript + Vite build + 45 integration/security tests on real Postgres via PGlite):**
 ```bash
 npm install
 npm --prefix web install
-
-# Контроль ворот (типы бэка и фронта + сборка + все автотесты на PGlite и моке Telegram API)
 npm run check
-# При локальной разработке UI через Vite dev-сервер (npm run dev:web на :5173)
-# задайте APP_ORIGIN=http://localhost:5173 в .env, чтобы проходила проверка CSRF Origin.
 ```
 
-Документация архитектуры: [`docs/SPEC.md`](./docs/SPEC.md), [`docs/STATE_MACHINE.md`](./docs/STATE_MACHINE.md), [`docs/API_CONTRACT.md`](./docs/API_CONTRACT.md), [`docs/SECURITY_RULES.md`](./docs/SECURITY_RULES.md).
+Architecture & specs: [`docs/SPEC.md`](./docs/SPEC.md) · [`docs/STATE_MACHINE.md`](./docs/STATE_MACHINE.md) · [`docs/API_CONTRACT.md`](./docs/API_CONTRACT.md) · [`docs/SECURITY_RULES.md`](./docs/SECURITY_RULES.md).
 
-## Лицензия
-MIT — см. [`LICENSE`](./LICENSE).
+---
+
+## Roadmap & Feedback
+
+- [x] Delayed timers (`POST /v1/jobs`) with idempotency keys & cancellation
+- [x] Recurring timezone-aware Cron (`PUT /v1/crons/:name`)
+- [x] Safe rate-limited broadcasts (up to 50,000 chats) + auto `403 blocked_chats` & streaming CSV export
+- [x] React Dashboard + Swagger UI + Self-Hosted / Multi-Tenant Cloud modes
+- [ ] **Module 2 (planned):** SQLite Admin + 1-Click Backup companion for `tgcloud.ai`
+
+If `tgcloud-kit` saves you time, please consider giving it a **Star** ⭐ — feedback and PRs are very welcome via [GitHub Issues](https://github.com/w4nss/tgcloud-kit/issues) or Telegram **[@w4nss](https://t.me/w4nss)**.
+
+## License
+MIT — see [`LICENSE`](./LICENSE).

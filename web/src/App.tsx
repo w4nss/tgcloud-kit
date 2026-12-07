@@ -1,4 +1,14 @@
-import { BookOpen, Bot, Clock, LogOut, Radio, ShieldCheck } from 'lucide-react';
+import {
+  ArrowUpRight,
+  BookOpen,
+  Bot,
+  Clock,
+  Github,
+  LogOut,
+  MessageCircle,
+  Radio,
+  ShieldCheck,
+} from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import {
   type DashboardConfig,
@@ -99,7 +109,7 @@ export function App() {
               <div>
                 <div className="text-sm font-bold text-white">tgcloud-kit</div>
                 <div className="text-[11px] text-slate-500">
-                  {me.authMode === 'single' ? 'Self-Hosted' : 'Managed Cloud'}
+                  {me.authMode === 'single' ? 'Self-Hosted' : 'Cloud · Public Beta'}
                 </div>
               </div>
             </div>
@@ -171,11 +181,11 @@ export function App() {
 
         <div className="mt-6 space-y-4 border-t border-slate-800/80 pt-4">
           {me.monthlyLimit !== null ? (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-slate-400">Квота ({me.yearMonth})</span>
                 <span className="tabular-nums font-medium text-slate-200">
-                  {me.monthlyUsed} / {me.monthlyLimit}
+                  {me.monthlyUsed.toLocaleString('ru-RU')} / {me.monthlyLimit.toLocaleString('ru-RU')}
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -186,8 +196,40 @@ export function App() {
                   style={{ width: `${quotaPct}%` }}
                 />
               </div>
+              <a
+                href="https://t.me/w4nss"
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between rounded-lg border border-sky-500/25 bg-sky-500/10 px-2.5 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20"
+              >
+                <span>Увеличить лимит</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
             </div>
           ) : null}
+
+          <div className="flex items-center gap-2 text-xs">
+            <a
+              href="https://t.me/w4nss"
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-slate-300 transition hover:border-slate-700 hover:text-white"
+              title="Написать автору в Telegram"
+            >
+              <MessageCircle className="h-3.5 w-3.5 text-sky-400" />
+              <span>@w4nss</span>
+            </a>
+            <a
+              href="https://github.com/w4nss/tgcloud-kit/issues"
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-slate-300 transition hover:border-slate-700 hover:text-white"
+              title="Сообщить о баге или предложить идею на GitHub"
+            >
+              <Github className="h-3.5 w-3.5 text-slate-400" />
+              <span>Issues</span>
+            </a>
+          </div>
 
           <div className="flex items-center justify-between gap-2">
             <span className="truncate text-xs text-slate-400" title={me.email}>

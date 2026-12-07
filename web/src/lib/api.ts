@@ -12,6 +12,7 @@ export class DashboardApiError extends Error {
 export interface DashboardConfig {
   authMode: 'single' | 'multi';
   allowRegistration: boolean;
+  freeMonthlyLimit: number | null;
 }
 
 export interface MeProfile {

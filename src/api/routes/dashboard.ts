@@ -141,6 +141,7 @@ export async function registerDashboardRoutes(
     async () => ({
       authMode: deps.env.AUTH_MODE,
       allowRegistration: deps.env.AUTH_MODE === 'multi' && deps.env.ALLOW_REGISTRATION,
+      freeMonthlyLimit: deps.env.AUTH_MODE === 'multi' ? deps.env.FREE_MONTHLY_LIMIT : null,
     }),
   );
 
