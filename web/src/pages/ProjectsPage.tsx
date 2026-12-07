@@ -8,7 +8,6 @@ import {
   EmptyState,
   Modal,
   StatusBadge,
-  formatDateTime,
 } from '../components/ui';
 import {
   type ApiKeyItem,
@@ -17,6 +16,7 @@ import {
   type ProjectItem,
   dashboardApi,
 } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 export function ProjectsPage({
   projects,
@@ -29,6 +29,7 @@ export function ProjectsPage({
   onSelectProject: (id: string) => void;
   onProjectsChanged: () => Promise<void>;
 }) {
+  const { t, formatDateTime } = useI18n();
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
   const [botToken, setBotToken] = useState('');
@@ -88,7 +89,7 @@ export function ProjectsPage({
       onSelectProject(created.project.id);
       setRevealedKey(created.apiKey);
     } catch (err) {
-      setFormError(err instanceof DashboardApiError ? err.message : 'Ошибка создания проекта');
+      setFormError(err instanceof DashboardApiError ? err.message : t.projects.errCreate);
     } finally {
       setSubmitting(false);
     }
@@ -107,19 +108,19 @@ export function ProjectsPage({
       setRevealedKey(issued);
       await loadKeys(activeProject.id);
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось выпустить API-ключ');
+      setActionError(err instanceof DashboardApiError ? err.message : t.projects.errIssueKey);
     }
   };
 
   const handleRevokeKey = async (keyId: string) => {
     if (!activeProject) return;
-    if (!window.confirm('Отозвать этот API-ключ? Боты с ним сразу потеряют доступ.')) return;
+    if (!window.confirm(t.projects.revokeConfirm)) return;
     setActionError(null);
     try {
       await dashboardApi.revokeApiKey(activeProject.id, keyId);
       await loadKeys(activeProject.id);
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось отозвать API-ключ');
+      setActionError(err instanceof DashboardApiError ? err.message : t.projects.errRevokeKey);
       await loadKeys(activeProject.id);
     }
   };
@@ -133,7 +134,7 @@ export function ProjectsPage({
       closeRotateModal();
       await onProjectsChanged();
     } catch (err) {
-      setRotateError(err instanceof DashboardApiError ? err.message : 'Не удалось проверить токен');
+      setRotateError(err instanceof DashboardApiError ? err.message : t.projects.errRotateToken);
     }
   };
 
@@ -144,13 +145,13 @@ export function ProjectsPage({
       await dashboardApi.updateProject(project.id, { status: nextStatus });
       await onProjectsChanged();
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось изменить статус проекта');
+      setActionError(err instanceof DashboardApiError ? err.message : t.projects.errTogglePause);
       await onProjectsChanged();
     }
   };
 
   const handleDeleteProject = async (project: ProjectItem) => {
-    if (!window.confirm(`Удалить проект «${project.name}» (@${project.botUsername})? Все его cron и задачи будут удалены.`)) {
+    if (!window.confirm(t.projects.deleteConfirm(project.name, project.botUsername))) {
       return;
     }
     setActionError(null);
@@ -158,18 +159,18 @@ export function ProjectsPage({
       await dashboardApi.deleteProject(project.id);
       await onProjectsChanged();
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось удалить проект');
+      setActionError(err instanceof DashboardApiError ? err.message : t.projects.errDeleteProject);
       await onProjectsChanged();
     }
   };
 
-  const quickstartSnippet = `// 1. Скопируйте client/tgcloud-kit.js в tgcloud/lib/tgcloud-kit.js
+  const quickstartSnippet = `${t.projects.snippetComment}
 import { api } from 'sdk';
 import { createKit } from 'lib/tgcloud-kit';
 
 const kit = createKit({
   baseUrl: '${serverOrigin}',
-  apiKey: '${revealedKey?.rawKey ?? 'tgck_live_ВСТАВЬТЕ_ВАШ_КЛЮЧ'}',
+  apiKey: '${revealedKey?.rawKey ?? t.projects.snippetKeyPlaceholder}',
 });
 
 export default async function (message) {
@@ -177,23 +178,21 @@ export default async function (message) {
     chatId: message.chat.id,
     delaySeconds: 60,
     method: 'sendMessage',
-    payload: { text: 'Напоминание через 1 минуту!' },
+    payload: { text: '${t.projects.snippetText}' },
     idempotencyKey: \`remind_\${message.chat.id}_\${message.message_id}\`,
   });
-  await api.sendMessage({ chat_id: message.chat.id, text: \`Готово! ID: \${job.id}\` });
+  await api.sendMessage({ chat_id: message.chat.id, text: \`${t.projects.snippetReply} \${job.id}\` });
 }`;
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-white">Проекты и API-ключи</h2>
-          <p className="text-sm text-slate-400">
-            Каждый проект — это один Telegram-бот с зашифрованным токеном (AES-256-GCM) и независимым лимитом скорости.
-          </p>
+          <h2 className="text-xl font-semibold text-white">{t.projects.title}</h2>
+          <p className="text-sm text-slate-400">{t.projects.subtitle}</p>
         </div>
         <Button onClick={() => setShowCreate(true)}>
-          <Plus className="h-4 w-4" /> Подключить бота
+          <Plus className="h-4 w-4" /> {t.projects.connectBot}
         </Button>
       </div>
 
@@ -205,18 +204,18 @@ export default async function (message) {
             onClick={() => setActionError(null)}
             className="text-rose-300 underline hover:text-white cursor-pointer"
           >
-            Скрыть
+            {t.common.dismiss}
           </button>
         </div>
       ) : null}
 
       {projects.length === 0 ? (
         <EmptyState
-          title="Пока нет подключённых ботов"
-          description="Добавьте своего первого Telegram-бота по BOT_TOKEN — мы проверим его через getMe, зашифруем токен и выдадим API-ключ для tgcloud."
+          title={t.projects.emptyTitle}
+          description={t.projects.emptyDescription}
           action={
             <Button onClick={() => setShowCreate(true)}>
-              <Plus className="h-4 w-4" /> Подключить первого бота
+              <Plus className="h-4 w-4" /> {t.projects.connectFirstBot}
             </Button>
           }
         />
@@ -251,25 +250,25 @@ export default async function (message) {
                     <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-2 text-xs text-rose-200">
                       <span className="inline-flex items-center gap-1.5">
                         <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
-                        Telegram отклонил токен (401)
+                        {t.projects.tokenRejected}
                       </span>
                       <button
                         type="button"
                         onClick={() => setRotateTarget(p)}
                         className="font-medium underline hover:text-white cursor-pointer"
                       >
-                        Обновить
+                        {t.projects.update}
                       </button>
                     </div>
                   ) : null}
 
                   <div className="mt-4 grid grid-cols-2 gap-2 border-t border-slate-800/80 pt-3 text-xs">
                     <div>
-                      <div className="text-slate-500">Токен</div>
+                      <div className="text-slate-500">{t.projects.tokenLabel}</div>
                       <div className="font-mono text-slate-300">{p.botTokenMasked}</div>
                     </div>
                     <div>
-                      <div className="text-slate-500">Лимит</div>
+                      <div className="text-slate-500">{t.projects.limitLabel}</div>
                       <div className="tabular-nums text-slate-300">{p.rateLimitPerSec} msg/s</div>
                     </div>
                   </div>
@@ -280,10 +279,10 @@ export default async function (message) {
                       variant={isSelected ? 'primary' : 'secondary'}
                       onClick={() => onSelectProject(p.id)}
                     >
-                      {isSelected ? 'Выбран' : 'Выбрать'}
+                      {isSelected ? t.projects.selected : t.projects.select}
                     </Button>
                     <Button size="sm" variant="secondary" onClick={() => setRotateTarget(p)}>
-                      <RefreshCw className="h-3.5 w-3.5" /> Токен
+                      <RefreshCw className="h-3.5 w-3.5" /> {t.projects.tokenBtn}
                     </Button>
                     {p.status !== 'invalid_token' ? (
                       <Button
@@ -291,13 +290,14 @@ export default async function (message) {
                         variant="ghost"
                         onClick={() => void handleTogglePause(p)}
                       >
-                        {p.status === 'paused' ? 'Включить' : 'Пауза'}
+                        {p.status === 'paused' ? t.common.resume : t.common.pause}
                       </Button>
                     ) : null}
                     <Button
                       size="sm"
                       variant="danger"
                       onClick={() => void handleDeleteProject(p)}
+                      title={t.common.delete}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
@@ -313,11 +313,9 @@ export default async function (message) {
                 <div className="flex items-center justify-between">
                   <div>
                     <h3 className="font-semibold text-white">
-                      API-ключи проекта «{activeProject.name}»
+                      {t.projects.keysTitle(activeProject.name)}
                     </h3>
-                    <p className="text-xs text-slate-400">
-                      Хранятся в БД только как SHA-256 хэш. Передаются в заголовке Authorization: Bearer.
-                    </p>
+                    <p className="text-xs text-slate-400">{t.projects.keysSubtitle}</p>
                   </div>
                   <Key className="h-4 w-4 text-slate-500" />
                 </div>
@@ -327,17 +325,19 @@ export default async function (message) {
                     type="text"
                     value={newKeyName}
                     onChange={(e) => setNewKeyName(e.target.value)}
-                    placeholder="Название ключа (например, prod-tgcloud)"
+                    placeholder={t.projects.keyPlaceholder}
                     className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-sm text-white placeholder:text-slate-500 focus:border-sky-500 focus:outline-none"
                   />
                   <Button type="submit" size="sm">
-                    Выпустить
+                    {t.projects.issueKey}
                   </Button>
                 </form>
 
                 <div className="divide-y divide-slate-800/80 rounded-lg border border-slate-800">
                   {keys.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-slate-400">Активных ключей нет</div>
+                    <div className="p-4 text-center text-xs text-slate-400">
+                      {t.projects.noActiveKeys}
+                    </div>
                   ) : (
                     keys.map((k) => (
                       <div key={k.id} className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs">
@@ -346,12 +346,12 @@ export default async function (message) {
                           <div className="mt-0.5 font-mono text-slate-400">
                             {k.keyPrefix}••••••••
                             <span className="ml-2 font-sans text-slate-500">
-                              Использован: {formatDateTime(k.lastUsedAt)}
+                              {t.projects.lastUsed}: {formatDateTime(k.lastUsedAt)}
                             </span>
                           </div>
                         </div>
                         <Button size="sm" variant="danger" onClick={() => void handleRevokeKey(k.id)}>
-                          Отозвать
+                          {t.projects.revoke}
                         </Button>
                       </div>
                     ))
@@ -361,10 +361,8 @@ export default async function (message) {
 
               <Card className="p-5 space-y-3">
                 <div>
-                  <h3 className="font-semibold text-white">Быстрый старт для tgcloud</h3>
-                  <p className="text-xs text-slate-400">
-                    Однофайловый zero-npm клиент, использует только встроенный sdk/fetch.
-                  </p>
+                  <h3 className="font-semibold text-white">{t.projects.quickstartTitle}</h3>
+                  <p className="text-xs text-slate-400">{t.projects.quickstartSubtitle}</p>
                 </div>
                 <CodeBlock title="tgcloud/handlers/message.js" code={quickstartSnippet} />
               </Card>
@@ -374,22 +372,26 @@ export default async function (message) {
       )}
 
       {showCreate ? (
-        <Modal title="Подключить Telegram-бота" onClose={() => setShowCreate(false)}>
+        <Modal title={t.projects.createModalTitle} onClose={() => setShowCreate(false)}>
           <form onSubmit={(e) => void handleCreateProject(e)} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Название проекта</label>
+              <label className="text-xs font-medium text-slate-300">
+                {t.projects.projectNameLabel}
+              </label>
               <input
                 type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Мой квиз-бот"
+                placeholder={t.projects.projectNamePlaceholder}
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white focus:border-sky-500 focus:outline-none"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">BOT_TOKEN от @BotFather</label>
+              <label className="text-xs font-medium text-slate-300">
+                {t.projects.botTokenLabel}
+              </label>
               <input
                 type="password"
                 required
@@ -398,14 +400,12 @@ export default async function (message) {
                 placeholder="123456789:AAH..."
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white focus:border-sky-500 focus:outline-none"
               />
-              <p className="text-xs text-slate-500">
-                Сервер сразу проверит токен через getMe и зашифрует его AES-256-GCM.
-              </p>
+              <p className="text-xs text-slate-500">{t.projects.botTokenHint}</p>
             </div>
 
             <div className="space-y-1.5">
               <label className="text-xs font-medium text-slate-300">
-                Лимит скорости отправки (msg/s, рекомендуется 25)
+                {t.projects.rateLimitLabel}
               </label>
               <input
                 type="number"
@@ -425,10 +425,10 @@ export default async function (message) {
 
             <div className="flex justify-end gap-2 pt-2">
               <Button type="button" variant="secondary" onClick={() => setShowCreate(false)}>
-                Отмена
+                {t.common.cancel}
               </Button>
               <Button type="submit" disabled={submitting}>
-                {submitting ? 'Проверка getMe...' : 'Создать проект'}
+                {submitting ? t.projects.verifyingGetMe : t.projects.createProjectBtn}
               </Button>
             </div>
           </form>
@@ -436,14 +436,16 @@ export default async function (message) {
       ) : null}
 
       {revealedKey ? (
-        <Modal title="Сохраните ваш API-ключ" onClose={() => setRevealedKey(null)}>
+        <Modal title={t.projects.saveKeyModalTitle} onClose={() => setRevealedKey(null)}>
           <div className="space-y-4">
             <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2.5 text-xs text-amber-200">
-              Этот ключ показывается <strong>ровно один раз</strong>. В базе хранится только его SHA-256 хэш — если потеряете, просто выпустите новый.
+              {t.projects.saveKeyWarningLead}
+              <strong>{t.projects.saveKeyWarningBold}</strong>
+              {t.projects.saveKeyWarningTail}
             </div>
-            <CopyBox label={`Ключ (${revealedKey.name})`} value={revealedKey.rawKey} />
+            <CopyBox label={t.projects.keyBoxLabel(revealedKey.name)} value={revealedKey.rawKey} />
             <div className="flex justify-end">
-              <Button onClick={() => setRevealedKey(null)}>Я сохранил ключ</Button>
+              <Button onClick={() => setRevealedKey(null)}>{t.projects.savedKeyBtn}</Button>
             </div>
           </div>
         </Modal>
@@ -451,12 +453,14 @@ export default async function (message) {
 
       {rotateTarget ? (
         <Modal
-          title={`Обновить BOT_TOKEN — ${rotateTarget.name}`}
+          title={t.projects.rotateModalTitle(rotateTarget.name)}
           onClose={closeRotateModal}
         >
           <form onSubmit={(e) => void handleRotateToken(e)} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-medium text-slate-300">Новый BOT_TOKEN</label>
+              <label className="text-xs font-medium text-slate-300">
+                {t.projects.newBotTokenLabel}
+              </label>
               <input
                 type="password"
                 required
@@ -465,9 +469,7 @@ export default async function (message) {
                 placeholder="123456789:AAH..."
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-white focus:border-sky-500 focus:outline-none"
               />
-              <p className="text-xs text-slate-500">
-                После успешной проверки через getMe статус invalid_token автоматически переключится в active.
-              </p>
+              <p className="text-xs text-slate-500">{t.projects.rotateHint}</p>
             </div>
             {rotateError ? (
               <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-300">
@@ -476,9 +478,9 @@ export default async function (message) {
             ) : null}
             <div className="flex justify-end gap-2">
               <Button type="button" variant="secondary" onClick={closeRotateModal}>
-                Отмена
+                {t.common.cancel}
               </Button>
-              <Button type="submit">Сохранить и проверить</Button>
+              <Button type="submit">{t.projects.saveAndVerify}</Button>
             </div>
           </form>
         </Modal>

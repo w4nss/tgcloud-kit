@@ -1,5 +1,6 @@
 import { Check, Copy, X } from 'lucide-react';
 import { type ButtonHTMLAttributes, type ReactNode, useState } from 'react';
+import { useI18n } from '../lib/i18n';
 
 export function Button({
   variant = 'primary',
@@ -73,6 +74,7 @@ export function StatusBadge({ status }: { status: string }) {
 }
 
 export function CopyBox({ value, label }: { value: string; label?: string }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -90,7 +92,7 @@ export function CopyBox({ value, label }: { value: string; label?: string }) {
           type="button"
           onClick={() => void handleCopy()}
           className="shrink-0 rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
-          title="Скопировать"
+          title={t.common.copy}
         >
           {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
         </button>
@@ -100,6 +102,7 @@ export function CopyBox({ value, label }: { value: string; label?: string }) {
 }
 
 export function CodeBlock({ code, title }: { code: string; title?: string }) {
+  const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -119,11 +122,11 @@ export function CodeBlock({ code, title }: { code: string; title?: string }) {
         >
           {copied ? (
             <>
-              <Check className="h-3.5 w-3.5 text-emerald-400" /> Скопировано
+              <Check className="h-3.5 w-3.5 text-emerald-400" /> {t.common.copied}
             </>
           ) : (
             <>
-              <Copy className="h-3.5 w-3.5" /> Копировать
+              <Copy className="h-3.5 w-3.5" /> {t.common.copy}
             </>
           )}
         </button>

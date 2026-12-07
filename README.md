@@ -1,6 +1,6 @@
 # tgcloud-kit
 
-> **English** | **[Русский](./README.ru.md)**
+> **English README** · **[📖 Step-by-Step Guide (EN)](./docs/GUIDE.md)** &nbsp;|&nbsp; **[Русский README](./README.ru.md)** · **[📖 Пошаговое руководство (RU)](./docs/GUIDE.ru.md)**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Node.js 22](https://img.shields.io/badge/Node.js-22%20LTS-339933?logo=node.js&logoColor=white)](https://nodejs.org/)

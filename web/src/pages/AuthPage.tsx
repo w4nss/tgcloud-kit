@@ -2,6 +2,7 @@ import { KeyRound, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Button, Card } from '../components/ui';
 import { type DashboardConfig, DashboardApiError, dashboardApi } from '../lib/api';
+import { LanguageSwitcher, useI18n } from '../lib/i18n';
 
 export function AuthPage({
   config,
@@ -10,12 +11,18 @@ export function AuthPage({
   config: DashboardConfig;
   onAuthenticated: () => void;
 }) {
+  const { locale, t, formatNumber } = useI18n();
   const [mode, setMode] = useState<'login' | 'register'>('login');
   const [secret, setSecret] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const guideUrl =
+    locale === 'ru'
+      ? 'https://github.com/w4nss/tgcloud-kit/blob/main/docs/GUIDE.ru.md'
+      : 'https://github.com/w4nss/tgcloud-kit/blob/main/docs/GUIDE.md';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -31,25 +38,25 @@ export function AuthPage({
       }
       onAuthenticated();
     } catch (err) {
-      setError(
-        err instanceof DashboardApiError ? err.message : 'Не удалось выполнить вход. Проверьте данные.',
-      );
+      setError(err instanceof DashboardApiError ? err.message : t.auth.loginErrorFallback);
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-950 px-4 py-12">
+    <div className="relative flex min-h-screen items-center justify-center bg-slate-950 px-4 py-12">
+      <div className="absolute top-4 right-4">
+        <LanguageSwitcher />
+      </div>
+
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl border border-sky-500/30 bg-sky-500/10 text-sky-400">
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-white">tgcloud-kit</h1>
-          <p className="mt-1.5 text-sm text-slate-400">
-            Cron, отложенные таймеры и безопасные рассылки для Telegram Serverless
-          </p>
+          <p className="mt-1.5 text-sm text-slate-400">{t.auth.subtitle}</p>
         </div>
 
         <Card className="p-6">
@@ -57,7 +64,7 @@ export function AuthPage({
             <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
               <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs text-slate-400">
                 <KeyRound className="h-4 w-4 shrink-0 text-sky-400" />
-                <span>Режим Self-Hosted: введите ADMIN_SECRET из файла .env вашего сервера.</span>
+                <span>{t.auth.singleModeHint}</span>
               </div>
 
               <div className="space-y-1.5">
@@ -83,7 +90,7 @@ export function AuthPage({
 
               <Button type="submit" disabled={loading} className="w-full">
                 <Lock className="h-4 w-4" />
-                {loading ? 'Проверка...' : 'Войти в дашборд'}
+                {loading ? t.auth.checking : t.auth.signInDashboard}
               </Button>
             </form>
           ) : (
@@ -92,11 +99,11 @@ export function AuthPage({
                 <div className="flex items-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3 py-2 text-xs text-sky-200">
                   <Sparkles className="h-4 w-4 shrink-0 text-sky-400" />
                   <span>
-                    <strong>Public Beta</strong> — бесплатно
+                    <strong>{t.auth.publicBetaPrefix}</strong> — {t.auth.publicBetaFree}
                     {config.freeMonthlyLimit && config.freeMonthlyLimit > 0
-                      ? ` до ${config.freeMonthlyLimit.toLocaleString('ru-RU')} сообщений/мес`
+                      ? ` ${t.auth.publicBetaUpTo(formatNumber(config.freeMonthlyLimit))}`
                       : ''}
-                    . Без привязки карты.
+                    . {t.auth.publicBetaNoCard}
                   </span>
                 </div>
               ) : null}
@@ -112,7 +119,7 @@ export function AuthPage({
                     mode === 'login' ? 'bg-slate-800 text-white' : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  Вход
+                  {t.auth.loginTab}
                 </button>
                 <button
                   type="button"
@@ -127,20 +134,18 @@ export function AuthPage({
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  Регистрация
+                  {t.auth.registerTab}
                 </button>
               </div>
 
               {!config.allowRegistration ? (
-                <p className="text-xs text-slate-400">
-                  Открытая регистрация временно закрыта администратором.
-                </p>
+                <p className="text-xs text-slate-400">{t.auth.registrationClosed}</p>
               ) : null}
 
               <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-slate-300" htmlFor="email">
-                    Email
+                    {t.auth.email}
                   </label>
                   <input
                     id="email"
@@ -155,7 +160,7 @@ export function AuthPage({
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-slate-300" htmlFor="password">
-                    Пароль {mode === 'register' ? '(минимум 8 символов)' : ''}
+                    {t.auth.password} {mode === 'register' ? t.auth.passwordMinHint : ''}
                   </label>
                   <input
                     id="password"
@@ -177,17 +182,26 @@ export function AuthPage({
 
                 <Button type="submit" disabled={loading} className="w-full">
                   {loading
-                    ? 'Подождите...'
+                    ? t.auth.wait
                     : mode === 'register'
-                      ? 'Создать аккаунт'
-                      : 'Войти'}
+                      ? t.auth.createAccount
+                      : t.auth.signIn}
                 </Button>
               </form>
             </div>
           )}
         </Card>
 
-        <div className="flex items-center justify-center gap-4 text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-500">
+          <a
+            href={guideUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="transition hover:text-slate-300"
+          >
+            {t.common.guide}
+          </a>
+          <span>·</span>
           <a
             href="https://github.com/w4nss/tgcloud-kit"
             target="_blank"
@@ -203,7 +217,7 @@ export function AuthPage({
             rel="noreferrer"
             className="transition hover:text-slate-300"
           >
-            Поддержка (@w4nss)
+            {t.common.support}
           </a>
           <span>·</span>
           <a
@@ -212,7 +226,7 @@ export function AuthPage({
             rel="noreferrer"
             className="transition hover:text-slate-300"
           >
-            Issues
+            {t.common.issues}
           </a>
         </div>
       </div>

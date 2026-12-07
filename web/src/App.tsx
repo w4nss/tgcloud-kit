@@ -3,6 +3,7 @@ import {
   BookOpen,
   Bot,
   Clock,
+  FileText,
   Github,
   LogOut,
   MessageCircle,
@@ -16,6 +17,7 @@ import {
   type ProjectItem,
   dashboardApi,
 } from './lib/api';
+import { LanguageSwitcher, useI18n } from './lib/i18n';
 import { AuthPage } from './pages/AuthPage';
 import { BroadcastsPage } from './pages/BroadcastsPage';
 import { JobsCronPage } from './pages/JobsCronPage';
@@ -24,6 +26,7 @@ import { ProjectsPage } from './pages/ProjectsPage';
 type TabKey = 'projects' | 'jobs' | 'broadcasts';
 
 export function App() {
+  const { locale, t, formatNumber } = useI18n();
   const [config, setConfig] = useState<DashboardConfig | null>(null);
   const [me, setMe] = useState<MeProfile | null>(null);
   const [projects, setProjects] = useState<ProjectItem[]>([]);
@@ -81,7 +84,7 @@ export function App() {
   if (booting || !config) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-400">
-        Загрузка tgcloud-kit...
+        {t.common.loadingApp}
       </div>
     );
   }
@@ -96,12 +99,17 @@ export function App() {
       ? Math.min(100, Math.round((me.monthlyUsed / me.monthlyLimit) * 100))
       : 0;
 
+  const guideUrl =
+    locale === 'ru'
+      ? 'https://github.com/w4nss/tgcloud-kit/blob/main/docs/GUIDE.ru.md'
+      : 'https://github.com/w4nss/tgcloud-kit/blob/main/docs/GUIDE.md';
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 lg:flex-row">
       {/* Sidebar */}
       <aside className="flex w-full flex-col justify-between border-b border-slate-800/90 bg-slate-900/50 p-4 lg:w-64 lg:border-r lg:border-b-0">
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-sky-500/30 bg-sky-500/10 text-sky-400">
                 <ShieldCheck className="h-4 w-4" />
@@ -109,16 +117,17 @@ export function App() {
               <div>
                 <div className="text-sm font-bold text-white">tgcloud-kit</div>
                 <div className="text-[11px] text-slate-500">
-                  {me.authMode === 'single' ? 'Self-Hosted' : 'Cloud · Public Beta'}
+                  {me.authMode === 'single' ? t.nav.selfHosted : t.nav.cloudBeta}
                 </div>
               </div>
             </div>
+            <LanguageSwitcher />
           </div>
 
           {projects.length > 0 ? (
             <div className="space-y-1">
               <label className="text-[11px] font-medium uppercase tracking-wider text-slate-500">
-                Активный бот
+                {t.nav.activeBot}
               </label>
               <select
                 value={activeProject?.id ?? ''}
@@ -144,7 +153,7 @@ export function App() {
                   : 'text-slate-300 hover:bg-slate-800/70'
               }`}
             >
-              <Bot className="h-4 w-4" /> Проекты и ключи
+              <Bot className="h-4 w-4" /> {t.nav.projectsAndKeys}
             </button>
             <button
               type="button"
@@ -155,7 +164,7 @@ export function App() {
                   : 'text-slate-300 hover:bg-slate-800/70'
               }`}
             >
-              <Clock className="h-4 w-4" /> Задачи и Cron
+              <Clock className="h-4 w-4" /> {t.nav.jobsAndCron}
             </button>
             <button
               type="button"
@@ -166,7 +175,7 @@ export function App() {
                   : 'text-slate-300 hover:bg-slate-800/70'
               }`}
             >
-              <Radio className="h-4 w-4" /> Рассылки и логи
+              <Radio className="h-4 w-4" /> {t.nav.broadcastsAndLogs}
             </button>
             <a
               href="/docs"
@@ -174,7 +183,15 @@ export function App() {
               rel="noreferrer"
               className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-slate-800/70 hover:text-slate-200"
             >
-              <BookOpen className="h-4 w-4" /> Swagger API Docs
+              <BookOpen className="h-4 w-4" /> {t.nav.swaggerDocs}
+            </a>
+            <a
+              href={guideUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition hover:bg-slate-800/70 hover:text-slate-200"
+            >
+              <FileText className="h-4 w-4" /> {t.nav.userGuide}
             </a>
           </nav>
         </div>
@@ -183,9 +200,11 @@ export function App() {
           {me.monthlyLimit !== null ? (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="text-slate-400">Квота ({me.yearMonth})</span>
+                <span className="text-slate-400">
+                  {t.nav.quota} ({me.yearMonth})
+                </span>
                 <span className="tabular-nums font-medium text-slate-200">
-                  {me.monthlyUsed.toLocaleString('ru-RU')} / {me.monthlyLimit.toLocaleString('ru-RU')}
+                  {formatNumber(me.monthlyUsed)} / {formatNumber(me.monthlyLimit)}
                 </span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
@@ -202,7 +221,7 @@ export function App() {
                 rel="noreferrer"
                 className="flex items-center justify-between rounded-lg border border-sky-500/25 bg-sky-500/10 px-2.5 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20"
               >
-                <span>Увеличить лимит</span>
+                <span>{t.nav.upgradeLimit}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" />
               </a>
             </div>
@@ -214,7 +233,7 @@ export function App() {
               target="_blank"
               rel="noreferrer"
               className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-slate-300 transition hover:border-slate-700 hover:text-white"
-              title="Написать автору в Telegram"
+              title={t.nav.contactAuthorTitle}
             >
               <MessageCircle className="h-3.5 w-3.5 text-sky-400" />
               <span>@w4nss</span>
@@ -224,10 +243,10 @@ export function App() {
               target="_blank"
               rel="noreferrer"
               className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950/70 px-2 py-1.5 text-slate-300 transition hover:border-slate-700 hover:text-white"
-              title="Сообщить о баге или предложить идею на GitHub"
+              title={t.nav.reportIssueTitle}
             >
               <Github className="h-3.5 w-3.5 text-slate-400" />
-              <span>Issues</span>
+              <span>{t.common.issues}</span>
             </a>
           </div>
 
@@ -239,7 +258,7 @@ export function App() {
               type="button"
               onClick={() => void handleLogout()}
               className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer"
-              title="Выйти"
+              title={t.nav.logout}
             >
               <LogOut className="h-4 w-4" />
             </button>

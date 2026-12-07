@@ -1,14 +1,16 @@
 import { Download, Radio, RefreshCw, StopCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Card, EmptyState, StatusBadge, formatDateTime } from '../components/ui';
+import { Button, Card, EmptyState, StatusBadge } from '../components/ui';
 import {
   type BroadcastItem,
   DashboardApiError,
   type ProjectItem,
   dashboardApi,
 } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
 export function BroadcastsPage({ project }: { project: ProjectItem | null }) {
+  const { t, formatDateTime, formatNumber } = useI18n();
   const [broadcasts, setBroadcasts] = useState<BroadcastItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -21,11 +23,11 @@ export function BroadcastsPage({ project }: { project: ProjectItem | null }) {
       setBroadcasts(res.items);
       setActionError(null);
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось загрузить рассылки');
+      setActionError(err instanceof DashboardApiError ? err.message : t.broadcasts.errLoad);
     } finally {
       setLoading(false);
     }
-  }, [project]);
+  }, [project, t.broadcasts.errLoad]);
 
   useEffect(() => {
     void loadBroadcasts();
@@ -34,14 +36,14 @@ export function BroadcastsPage({ project }: { project: ProjectItem | null }) {
   if (!project) {
     return (
       <EmptyState
-        title="Выберите проект"
-        description="Выберите подключённого бота на вкладке «Проекты и ключи», чтобы видеть прогресс рассылок и выгружать blocked_chats.csv."
+        title={t.broadcasts.selectProjectTitle}
+        description={t.broadcasts.selectProjectDesc}
       />
     );
   }
 
   const handleCancel = async (bc: BroadcastItem) => {
-    if (!window.confirm('Остановить эту рассылку? Неотправленные сообщения не уйдут, квота вернётся.')) {
+    if (!window.confirm(t.broadcasts.cancelConfirm)) {
       return;
     }
     setActionError(null);
@@ -49,7 +51,7 @@ export function BroadcastsPage({ project }: { project: ProjectItem | null }) {
       await dashboardApi.cancelBroadcast(project.id, bc.id);
       await loadBroadcasts();
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось остановить рассылку');
+      setActionError(err instanceof DashboardApiError ? err.message : t.broadcasts.errCancel);
       await loadBroadcasts();
     }
   };
@@ -58,17 +60,15 @@ export function BroadcastsPage({ project }: { project: ProjectItem | null }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-white">Рассылки и логи — {project.name}</h2>
-          <p className="text-sm text-slate-400">
-            Прогресс кампаний (25 msg/s), автоматический сбор 403-блокировок и выгрузка в CSV.
-          </p>
+          <h2 className="text-xl font-semibold text-white">{t.broadcasts.title(project.name)}</h2>
+          <p className="text-sm text-slate-400">{t.broadcasts.subtitle}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <a
             href={dashboardApi.blockedChatsCsvUrl(project.id)}
             className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-100 hover:bg-slate-800"
           >
-            <Download className="h-3.5 w-3.5 text-sky-400" /> Скачать blocked_chats.csv
+            <Download className="h-3.5 w-3.5 text-sky-400" /> {t.broadcasts.downloadCsv}
           </a>
           <Button
             variant="secondary"
@@ -76,7 +76,7 @@ export function BroadcastsPage({ project }: { project: ProjectItem | null }) {
             onClick={() => void loadBroadcasts()}
             disabled={loading}
           >
-            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Обновить
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> {t.common.refresh}
           </Button>
         </div>
       </div>
@@ -89,16 +89,13 @@ export function BroadcastsPage({ project }: { project: ProjectItem | null }) {
             onClick={() => setActionError(null)}
             className="text-rose-300 underline hover:text-white cursor-pointer"
           >
-            Скрыть
+            {t.common.dismiss}
           </button>
         </div>
       ) : null}
 
       {broadcasts.length === 0 ? (
-        <EmptyState
-          title="Рассылок пока нет"
-          description="Запустите безопасную массовую рассылку из tgcloud через kit.broadcast({ chatIds, method: 'copyMessage', payload }) — здесь появится прогресс в реальном времени."
-        />
+        <EmptyState title={t.broadcasts.emptyTitle} description={t.broadcasts.emptyDesc} />
       ) : (
         <div className="space-y-4">
           {broadcasts.map((b) => {
@@ -115,19 +112,22 @@ export function BroadcastsPage({ project }: { project: ProjectItem | null }) {
                     <div className="flex items-center gap-2">
                       <Radio className="h-4 w-4 text-sky-400" />
                       <span className="font-semibold text-white">
-                        {b.name || `Рассылка ${b.id.slice(0, 8)}`}
+                        {b.name || t.broadcasts.defaultName(b.id.slice(0, 8))}
                       </span>
                       <StatusBadge status={b.status} />
                     </div>
                     <div className="mt-1 text-xs text-slate-400">
-                      Метод: <span className="font-mono text-sky-300">{b.method}</span> · Создана:{' '}
-                      {formatDateTime(b.createdAt)}
-                      {b.finishedAt ? ` · Завершена: ${formatDateTime(b.finishedAt)}` : ''}
+                      {t.broadcasts.methodLabel}:{' '}
+                      <span className="font-mono text-sky-300">{b.method}</span> ·{' '}
+                      {t.broadcasts.createdLabel}: {formatDateTime(b.createdAt)}
+                      {b.finishedAt
+                        ? ` · ${t.broadcasts.finishedLabel}: ${formatDateTime(b.finishedAt)}`
+                        : ''}
                     </div>
                   </div>
                   {canCancel ? (
                     <Button size="sm" variant="danger" onClick={() => void handleCancel(b)}>
-                      <StopCircle className="h-3.5 w-3.5" /> Остановить
+                      <StopCircle className="h-3.5 w-3.5" /> {t.broadcasts.stopBtn}
                     </Button>
                   ) : null}
                 </div>
@@ -143,33 +143,33 @@ export function BroadcastsPage({ project }: { project: ProjectItem | null }) {
 
                 <div className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
                   <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
-                    <div className="text-slate-500">В очереди</div>
+                    <div className="text-slate-500">{t.broadcasts.statQueued}</div>
                     <div className="mt-0.5 text-base font-semibold tabular-nums text-white">
-                      {b.totalCount}
+                      {formatNumber(b.totalCount)}
                     </div>
                   </div>
                   <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
-                    <div className="text-slate-500">Доставлено</div>
+                    <div className="text-slate-500">{t.broadcasts.statDelivered}</div>
                     <div className="mt-0.5 text-base font-semibold tabular-nums text-emerald-400">
-                      {b.sentCount}
+                      {formatNumber(b.sentCount)}
                     </div>
                   </div>
                   <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
-                    <div className="text-slate-500">403 Блок</div>
+                    <div className="text-slate-500">{t.broadcasts.statBlocked}</div>
                     <div className="mt-0.5 text-base font-semibold tabular-nums text-amber-400">
-                      {b.blockedCount}
+                      {formatNumber(b.blockedCount)}
                     </div>
                   </div>
                   <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
-                    <div className="text-slate-500">Ошибки</div>
+                    <div className="text-slate-500">{t.broadcasts.statFailed}</div>
                     <div className="mt-0.5 text-base font-semibold tabular-nums text-rose-400">
-                      {b.failedCount}
+                      {formatNumber(b.failedCount)}
                     </div>
                   </div>
                   <div className="rounded-lg border border-slate-800 bg-slate-950/60 p-2.5">
-                    <div className="text-slate-500">Пропущено (блок)</div>
+                    <div className="text-slate-500">{t.broadcasts.statSkipped}</div>
                     <div className="mt-0.5 text-base font-semibold tabular-nums text-slate-300">
-                      {b.skippedBlockedCount}
+                      {formatNumber(b.skippedBlockedCount)}
                     </div>
                   </div>
                 </div>

@@ -1,6 +1,6 @@
 import { Clock, Pause, Play, RefreshCw, Trash2, XCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Card, EmptyState, StatusBadge, formatDateTime } from '../components/ui';
+import { Button, Card, EmptyState, StatusBadge } from '../components/ui';
 import {
   type CronItem,
   DashboardApiError,
@@ -8,19 +8,21 @@ import {
   type ProjectItem,
   dashboardApi,
 } from '../lib/api';
+import { useI18n } from '../lib/i18n';
 
-const JOB_FILTERS = [
-  { label: 'Все', value: '' },
-  { label: 'scheduled', value: 'scheduled' },
-  { label: 'queued', value: 'queued' },
-  { label: 'sent', value: 'sent' },
-  { label: 'failed_retryable', value: 'failed_retryable' },
-  { label: 'blocked', value: 'blocked' },
-  { label: 'failed_permanent', value: 'failed_permanent' },
-  { label: 'cancelled', value: 'cancelled' },
-];
+const JOB_FILTER_VALUES = [
+  '',
+  'scheduled',
+  'queued',
+  'sent',
+  'failed_retryable',
+  'blocked',
+  'failed_permanent',
+  'cancelled',
+] as const;
 
 export function JobsCronPage({ project }: { project: ProjectItem | null }) {
+  const { t, formatDateTime } = useI18n();
   const [crons, setCrons] = useState<CronItem[]>([]);
   const [jobs, setJobs] = useState<JobItem[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
@@ -39,11 +41,11 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
       setJobs(jobsRes.items);
       setActionError(null);
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось загрузить задачи и cron');
+      setActionError(err instanceof DashboardApiError ? err.message : t.jobs.errLoad);
     } finally {
       setLoading(false);
     }
-  }, [project, statusFilter]);
+  }, [project, statusFilter, t.jobs.errLoad]);
 
   useEffect(() => {
     void loadData();
@@ -51,10 +53,7 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
 
   if (!project) {
     return (
-      <EmptyState
-        title="Выберите проект"
-        description="Подключите или выберите бота на вкладке «Проекты и ключи», чтобы видеть его таймеры и cron-расписания."
-      />
+      <EmptyState title={t.jobs.selectProjectTitle} description={t.jobs.selectProjectDesc} />
     );
   }
 
@@ -64,19 +63,19 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
       await dashboardApi.setCronEnabled(project.id, cron.name, !cron.enabled);
       await loadData();
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось обновить cron-правило');
+      setActionError(err instanceof DashboardApiError ? err.message : t.jobs.errToggleCron);
       await loadData();
     }
   };
 
   const handleDeleteCron = async (cron: CronItem) => {
-    if (!window.confirm(`Удалить cron-правило «${cron.name}»?`)) return;
+    if (!window.confirm(t.jobs.deleteCronConfirm(cron.name))) return;
     setActionError(null);
     try {
       await dashboardApi.deleteCron(project.id, cron.name);
       await loadData();
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось удалить cron-правило');
+      setActionError(err instanceof DashboardApiError ? err.message : t.jobs.errDeleteCron);
       await loadData();
     }
   };
@@ -87,7 +86,7 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
       await dashboardApi.cancelJob(project.id, job.id);
       await loadData();
     } catch (err) {
-      setActionError(err instanceof DashboardApiError ? err.message : 'Не удалось отменить задачу');
+      setActionError(err instanceof DashboardApiError ? err.message : t.jobs.errCancelJob);
       await loadData();
     }
   };
@@ -96,13 +95,11 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-white">Задачи и Cron — {project.name}</h2>
-          <p className="text-sm text-slate-400">
-            Регулярные расписания (`PUT /v1/crons/:name`) и отложенные таймеры (`POST /v1/jobs`).
-          </p>
+          <h2 className="text-xl font-semibold text-white">{t.jobs.title(project.name)}</h2>
+          <p className="text-sm text-slate-400">{t.jobs.subtitle}</p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => void loadData()} disabled={loading}>
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Обновить
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> {t.common.refresh}
         </Button>
       </div>
 
@@ -114,7 +111,7 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
             onClick={() => setActionError(null)}
             className="text-rose-300 underline hover:text-white cursor-pointer"
           >
-            Скрыть
+            {t.common.dismiss}
           </button>
         </div>
       ) : null}
@@ -123,24 +120,25 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
       <Card className="overflow-hidden">
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-3.5">
           <div className="flex items-center gap-2 font-semibold text-white">
-            <Clock className="h-4 w-4 text-sky-400" /> Cron-расписания ({crons.length})
+            <Clock className="h-4 w-4 text-sky-400" /> {t.jobs.cronsHeading(crons.length)}
           </div>
         </div>
         {crons.length === 0 ? (
           <div className="p-6 text-center text-sm text-slate-400">
-            Нет активных cron-правил. Создайте правило через <code className="text-sky-300">kit.upsertCron(...)</code>.
+            {t.jobs.noCronsPrefix}
+            <code className="text-sky-300">kit.upsertCron(...)</code>.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-800 bg-slate-950/60 text-slate-400">
                 <tr>
-                  <th className="px-4 py-2.5 font-medium">Имя</th>
-                  <th className="px-4 py-2.5 font-medium">Расписание / TZ</th>
-                  <th className="px-4 py-2.5 font-medium">Метод / Chat ID</th>
-                  <th className="px-4 py-2.5 font-medium">След. запуск</th>
-                  <th className="px-4 py-2.5 font-medium">Статус</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Действия</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colName}</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colScheduleTz}</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colMethodChat}</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colNextRun}</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colStatus}</th>
+                  <th className="px-4 py-2.5 text-right font-medium">{t.jobs.colActions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -163,9 +161,14 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
                       <div className="inline-flex gap-1.5">
                         <Button size="sm" variant="secondary" onClick={() => void handleToggleCron(c)}>
                           {c.enabled ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                          {c.enabled ? 'Пауза' : 'Включить'}
+                          {c.enabled ? t.common.pause : t.common.resume}
                         </Button>
-                        <Button size="sm" variant="danger" onClick={() => void handleDeleteCron(c)}>
+                        <Button
+                          size="sm"
+                          variant="danger"
+                          onClick={() => void handleDeleteCron(c)}
+                          title={t.common.delete}
+                        >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
                       </div>
@@ -181,40 +184,38 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
       {/* Scheduled jobs section */}
       <Card className="overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-3.5">
-          <div className="font-semibold text-white">Очередь задач ({jobs.length})</div>
+          <div className="font-semibold text-white">{t.jobs.jobsHeading(jobs.length)}</div>
           <div className="flex flex-wrap gap-1.5">
-            {JOB_FILTERS.map((f) => (
+            {JOB_FILTER_VALUES.map((val) => (
               <button
-                key={f.value || 'all'}
+                key={val || 'all'}
                 type="button"
-                onClick={() => setStatusFilter(f.value)}
+                onClick={() => setStatusFilter(val)}
                 className={`rounded-md px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
-                  statusFilter === f.value
+                  statusFilter === val
                     ? 'bg-sky-500 text-slate-950'
                     : 'bg-slate-800/80 text-slate-300 hover:bg-slate-800'
                 }`}
               >
-                {f.label}
+                {val || t.common.all}
               </button>
             ))}
           </div>
         </div>
 
         {jobs.length === 0 ? (
-          <div className="p-6 text-center text-sm text-slate-400">
-            Задач с таким статусом пока нет.
-          </div>
+          <div className="p-6 text-center text-sm text-slate-400">{t.jobs.noJobs}</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-800 bg-slate-950/60 text-slate-400">
                 <tr>
-                  <th className="px-4 py-2.5 font-medium">Источник / Метод</th>
-                  <th className="px-4 py-2.5 font-medium">Chat ID</th>
-                  <th className="px-4 py-2.5 font-medium">Время запуска</th>
-                  <th className="px-4 py-2.5 font-medium">Попытки</th>
-                  <th className="px-4 py-2.5 font-medium">Статус / Ошибка</th>
-                  <th className="px-4 py-2.5 text-right font-medium">Действие</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colSourceMethod}</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colChatId}</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colRunAt}</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colAttempts}</th>
+                  <th className="px-4 py-2.5 font-medium">{t.jobs.colStatusError}</th>
+                  <th className="px-4 py-2.5 text-right font-medium">{t.jobs.colAction}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -252,7 +253,7 @@ export function JobsCronPage({ project }: { project: ProjectItem | null }) {
                       <td className="px-4 py-3 text-right">
                         {canCancel ? (
                           <Button size="sm" variant="danger" onClick={() => void handleCancelJob(j)}>
-                            <XCircle className="h-3.5 w-3.5" /> Отменить
+                            <XCircle className="h-3.5 w-3.5" /> {t.common.cancel}
                           </Button>
                         ) : (
                           <span className="text-slate-600">—</span>

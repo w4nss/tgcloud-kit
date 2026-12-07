@@ -1,6 +1,6 @@
 # tgcloud-kit
 
-> **[English](./README.md)** | **Русский**
+> **[English README](./README.md)** · **[📖 Step-by-Step Guide (EN)](./docs/GUIDE.md)** &nbsp;|&nbsp; **Русский README** · **[📖 Пошаговое руководство (RU)](./docs/GUIDE.ru.md)**
 
 Open-source **Cron, отложенные таймеры, очереди и безопасный рассыльщик** для ботов на **Telegram Serverless (`tgcloud.ai`)** и стандартном Telegram Bot API.
 
