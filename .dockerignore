@@ -1,0 +1,15 @@
+node_modules
+web/node_modules
+dist
+web/dist
+.env
+.env.*
+!.env.example
+.git
+.gitignore
+coverage
+tests
+examples
+docs
+*.log
+.DS_Store

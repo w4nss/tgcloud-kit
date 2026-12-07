@@ -1,0 +1,86 @@
+# Alternative compose file for VPS servers that already run an external reverse proxy
+# (Nginx Proxy Manager, Traefik, host Nginx, or Xray on ports 80/443).
+# Does NOT start Caddy and does NOT bind host ports 80, 443, or 3000.
+#
+# Usage:
+#   docker compose -f docker-compose.proxy.yml up -d --build
+#
+# In Nginx Proxy Manager, point your Proxy Host to:
+#   Scheme: http | Forward Hostname: tgcloud_kit_app | Forward Port: 3000
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: tgcloud_kit_db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tgcloud}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-tgcloud_kit}
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=50
+      - -c
+      - work_mem=4MB
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - internal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tgcloud} -d ${POSTGRES_DB:-tgcloud_kit}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tgcloud_kit_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      APP_ORIGIN: ${APP_ORIGIN:?Set APP_ORIGIN in .env}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-tgcloud}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-tgcloud_kit}
+      ENCRYPTION_MASTER_KEY: ${ENCRYPTION_MASTER_KEY:?Set 64-hex ENCRYPTION_MASTER_KEY in .env}
+      AUTH_MODE: ${AUTH_MODE:-single}
+      ADMIN_SECRET: ${ADMIN_SECRET:-}
+      ALLOW_REGISTRATION: ${ALLOW_REGISTRATION:-true}
+      FREE_MONTHLY_LIMIT: ${FREE_MONTHLY_LIMIT:-5000}
+      TELEGRAM_API_BASE_URL: ${TELEGRAM_API_BASE_URL:-https://api.telegram.org}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+    networks:
+      - internal
+      - proxy
+    mem_limit: 512m
+    stop_grace_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "5"
+
+networks:
+  internal:
+    driver: bridge
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy-network}
+
+volumes:
+  pgdata:

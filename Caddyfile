@@ -1,0 +1,14 @@
+# Caddyfile — Automatic HTTPS (Let's Encrypt) for tgcloud-kit
+# Set DOMAIN in .env (e.g. kit.yourdomain.com) or :80 for IP-only / local testing.
+{$DOMAIN::80} {
+	encode zstd gzip
+
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	reverse_proxy app:3000
+}
