@@ -1,4 +1,8 @@
-# tgcloud-kit
+<p align="center">
+  <img src="./docs/assets/logo.png" alt="tgcloud-kit logo" width="88" height="88" />
+</p>
+
+<h1 align="center">tgcloud-kit</h1>
 
 > **English README** · **[📖 Step-by-Step Guide (EN)](./docs/GUIDE.md)** &nbsp;|&nbsp; **[Русский README](./README.ru.md)** · **[📖 Пошаговое руководство (RU)](./docs/GUIDE.ru.md)**
 
@@ -21,6 +25,16 @@ Don't want to spin up a VPS right now? Try the hosted **Public Beta** for free:
 - **Interactive API Docs (Swagger):** https://kit.31.58.181.124.sslip.io:8443/docs
 - **Free Beta Quota:** **25,000 messages / month** per account (no credit card required).
 - Need a higher limit for a real bot during beta or want to share feedback? Message **[@w4nss](https://t.me/w4nss)** on Telegram or open a **[GitHub Issue](https://github.com/w4nss/tgcloud-kit/issues)**.
+
+---
+
+## Dashboard Preview
+
+**Jobs & Timezone-Aware Cron Schedules** (built-in EN / RU UI switcher):
+![tgcloud-kit Jobs & Cron Dashboard](./docs/assets/dashboard-jobs.png)
+
+**Safe Broadcasts (up to 50k users), live progress & `403 blocked_chats` CSV export:**
+![tgcloud-kit Safe Broadcasts Dashboard](./docs/assets/dashboard-broadcasts.png)
 
 ---
 

@@ -1,4 +1,8 @@
-# tgcloud-kit
+<p align="center">
+  <img src="./docs/assets/logo.png" alt="tgcloud-kit logo" width="88" height="88" />
+</p>
+
+<h1 align="center">tgcloud-kit</h1>
 
 > **[English README](./README.md)** · **[📖 Step-by-Step Guide (EN)](./docs/GUIDE.md)** &nbsp;|&nbsp; **Русский README** · **[📖 Пошаговое руководство (RU)](./docs/GUIDE.ru.md)**
 
@@ -12,6 +16,16 @@ Open-source **Cron, отложенные таймеры, очереди и бе�
 - **Swagger API Docs:** https://kit.31.58.181.124.sslip.io:8443/docs
 - **Лимит в бете:** **25 000 сообщений / месяц** бесплатно на аккаунт (без привязки карты).
 - Нужен больший лимит для рабочего бота или есть идеи/вопросы? Пишите в Telegram **[@w4nss](https://t.me/w4nss)** или в **[GitHub Issues](https://github.com/w4nss/tgcloud-kit/issues)**.
+
+---
+
+## Интерфейс дашборда
+
+**Очередь отложенных задач и Cron-расписания с таймзонами** (встроенный переключатель `EN | RU`):
+![Дашборд tgcloud-kit — Задачи и Cron](./docs/assets/dashboard-jobs.png)
+
+**Безопасные рассылки до 50 000 пользователей, прогресс в реальном времени и выгрузка `403 blocked_chats.csv`:**
+![Дашборд tgcloud-kit — Безопасные рассылки](./docs/assets/dashboard-broadcasts.png)
 
 ---
 
